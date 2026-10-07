@@ -1,19 +1,37 @@
-import Records from "../components/ui/Records";
-import Videos from "../components/ui/Videos";
 import { Suspense } from "react";
-import Loading from "./loading";
+import About from "../components/About";
+import Footer from "../components/Footer";
+import Hero from "../components/Hero";
+import Merch from "../components/Merch";
+import MusicSection from "../components/MusicSection";
 import { getRecords } from "../lib/getRecords";
-import { getVideos } from "../lib/getVideos";
+
+async function MusicData() {
+  const catalog = await getRecords();
+  return <MusicSection catalog={catalog} />;
+}
 
 export default async function Home() {
-  const records = await getRecords();
-
-  const youtubeIds = await getVideos();
-
   return (
-    <Suspense fallback={<Loading />}>
-      <Records releases={records} />
-      <Videos ids={youtubeIds} />
-    </Suspense>
+    <>
+      <main>
+        <Hero />
+        <Suspense
+          fallback={
+            <div
+              className="px-5 py-24 text-center text-sm text-foreground-muted"
+              role="status"
+            >
+              Gathering the music...
+            </div>
+          }
+        >
+          <MusicData />
+        </Suspense>
+        <Merch />
+        <About />
+      </main>
+      <Footer />
+    </>
   );
 }

@@ -1,18 +1,10 @@
-'use client'
-
-import { Audio } from "react-loader-spinner";
-
 export default function Loading() {
   return (
-    <div className="loader">
-      <Audio
-        height="80"
-        width="80"
-        radius="9"
-        color="purple"
-        ariaLabel="loading"
-        wrapperClass="spinner"
-      />
+    <div
+      className="px-5 py-24 text-center text-sm text-foreground-muted"
+      role="status"
+    >
+      Gathering the music...
     </div>
   );
 }
