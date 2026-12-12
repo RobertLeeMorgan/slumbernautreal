@@ -20,12 +20,12 @@ export const platformLinks = [
   },
   {
     label: "Instagram",
-    href: "https://www.instagram.com/slumbernaut/?hl=en",
+    href: "https://www.instagram.com/slumbernaut/",
     Icon: FaInstagram,
   },
   {
     label: "Bandcamp",
-    href: "https://slumbernaut.bandcamp.com/album/phases",
+    href: "https://slumbernaut.bandcamp.com/",
     Icon: FaBandcamp,
   },
   {

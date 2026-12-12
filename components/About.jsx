@@ -7,7 +7,7 @@ export default function About() {
   return (
     <section
       id="about"
-      className="scroll-mt-20 border-t border-border overflow-x-hidden py-16 md:py-0"
+      className="scroll-mt-20 overflow-hidden border-t border-border py-16 md:py-0"
       aria-labelledby="about-heading"
     >
       <Container className="grid items-center gap-8 md:grid-cols-[0.9fr_1.1fr] lg:gap-16">

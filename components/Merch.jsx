@@ -7,7 +7,7 @@ export default function Merch() {
   return (
     <section
       id="merch"
-      className="scroll-mt-20 overflow-x-hidden border-t border-border py-16 md:py-0"
+      className="scroll-mt-20 overflow-hidden border-t border-border py-16 md:py-0"
       aria-labelledby="merch-heading"
     >
       <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 sm:px-8 md:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:px-12">

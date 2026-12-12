@@ -12,8 +12,7 @@ function loadSpotifyIframeApi() {
     const script = document.createElement("script");
     script.src = "https://open.spotify.com/embed/iframe-api/v1";
     script.async = true;
-    script.onerror = () =>
-      reject(new Error("Spotify Embed API failed to load."));
+    script.onerror = () => reject(new Error("Spotify Embed API failed to load."));
     document.head.appendChild(script);
   });
 
@@ -23,30 +22,36 @@ function loadSpotifyIframeApi() {
 export default function SpotifyEmbed({ playbackUri, releaseName }) {
   const elementRef = useRef(null);
   const controllerRef = useRef(null);
-  const initialPlaybackUriRef = useRef(playbackUri);
-  const currentUriRef = useRef(playbackUri);
+  const desiredUriRef = useRef(playbackUri);
+  const requestedUriRef = useRef(playbackUri);
   const loadedUriRef = useRef(null);
-  const [status, setStatus] = useState(playbackUri ? "loading" : "unavailable");
-  const [isChangingUri, setIsChangingUri] = useState(false);
+  const [softenChange, setSoftenChange] = useState(false);
+
+  // Keep the controller pointed at the latest selection, including while the
+  // Spotify API is still initializing.
+  desiredUriRef.current = playbackUri;
 
   useEffect(() => {
-    currentUriRef.current = playbackUri;
+    if (requestedUriRef.current === playbackUri) return;
+    requestedUriRef.current = playbackUri;
+    if (!playbackUri) return;
+    if (loadedUriRef.current === playbackUri) return;
 
-    if (
-      !controllerRef.current ||
-      !playbackUri ||
-      loadedUriRef.current === playbackUri
-    ) {
-      return;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setSoftenChange(true);
     }
+    const controller = controllerRef.current;
+    if (!controller) return;
 
-    controllerRef.current.loadUri(playbackUri);
+    controller.loadUri(playbackUri);
     loadedUriRef.current = playbackUri;
   }, [playbackUri]);
 
   useEffect(() => {
-    if (!initialPlaybackUriRef.current || !elementRef.current) return undefined;
+    if (!playbackUri || !elementRef.current) return undefined;
     let disposed = false;
+    let createdController = null;
+    const initialUri = playbackUri;
 
     loadSpotifyIframeApi()
       .then((iframeApi) => {
@@ -54,57 +59,56 @@ export default function SpotifyEmbed({ playbackUri, releaseName }) {
 
         iframeApi.createController(
           elementRef.current,
-          {
-            uri: currentUriRef.current,
-            width: "100%",
-            height: 152,
-          },
+          { uri: initialUri, width: "100%", height: 152 },
           (controller) => {
             if (disposed) {
               controller.destroy();
               return;
             }
 
+            createdController = controller;
             controllerRef.current = controller;
-            loadedUriRef.current = currentUriRef.current;
+            loadedUriRef.current = initialUri;
 
-            controller.addListener("playback_update", () => {
-              setIsChangingUri(false);
-            });
-
-            setStatus("ready");
+            const latestUri = desiredUriRef.current;
+            if (latestUri && latestUri !== initialUri) {
+              controller.loadUri(latestUri);
+              loadedUriRef.current = latestUri;
+            }
           },
         );
       })
-      .catch(() => setStatus("error"));
+      .catch(() => {
+        // Keep the player area reserved and quiet if the embed API is unavailable.
+      });
 
     return () => {
       disposed = true;
-      controllerRef.current?.destroy();
-      controllerRef.current = null;
-      loadedUriRef.current = null;
+      createdController?.destroy();
+      if (controllerRef.current === createdController) {
+        controllerRef.current = null;
+        loadedUriRef.current = null;
+      }
     };
+    // The controller and iframe live for this component's lifetime. URI changes
+    // are handled through loadUri() above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const handleTransitionEnd = (event) => {
+    if (event.target === event.currentTarget && event.propertyName === "opacity") {
+      setSoftenChange(false);
+    }
+  };
+
   return (
-    <div>
-      <div className="spotify-frame">
-        <div
-          ref={elementRef}
-          role="region"
-          aria-label={`Spotify player for ${releaseName}`}
-        />
-        {status === "loading" && (
-          <p className="mt-2 text-xs text-foreground-subtle" role="status">
-            Connecting to Spotify...
-          </p>
-        )}
-        {status === "error" && (
-          <p className="mt-2 text-xs text-foreground-subtle" role="status">
-            Spotify player unavailable. Use the Spotify link to listen.
-          </p>
-        )}
-      </div>
+    <div
+      className={`spotify-frame transition-opacity duration-200 ease-out motion-reduce:transition-none ${softenChange ? "opacity-90" : "opacity-100"}`}
+      onTransitionEnd={handleTransitionEnd}
+      role="region"
+      aria-label={`Spotify player for ${releaseName}`}
+    >
+      <div ref={elementRef} />
     </div>
   );
 }

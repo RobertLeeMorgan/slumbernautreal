@@ -5,19 +5,21 @@ import SpotifyEmbed from "./SpotifyEmbed";
 
 export default function FeaturedRelease({ release, isLatest }) {
   const previousReleaseIdRef = useRef(release.id);
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [transitionedReleaseId, setTransitionedReleaseId] = useState(null);
 
   useEffect(() => {
     if (previousReleaseIdRef.current === release.id) return undefined;
     previousReleaseIdRef.current = release.id;
-    setIsTransitioning(true);
-    const timeout = window.setTimeout(() => setIsTransitioning(false), 320);
-    return () => window.clearTimeout(timeout);
+    setTransitionedReleaseId(release.id);
+    return undefined;
   }, [release.id]);
+
+  const isTransitioning = transitionedReleaseId === release.id;
 
   return (
     <article className="grid items-center gap-8 border-t border-border py-7 md:grid-cols-[minmax(15rem,0.9fr)_minmax(20rem,1.1fr)] md:gap-12 md:py-9">
       <div
+        key={`artwork-${release.id}`}
         className={`relative aspect-square w-full max-w-xl overflow-hidden bg-surface ${isTransitioning ? "release-transition" : ""}`}
       >
         {release.artwork.url ? (
@@ -38,22 +40,27 @@ export default function FeaturedRelease({ release, isLatest }) {
           </div>
         )}
       </div>
-      <div className={`min-w-0 ${isTransitioning ? "release-transition" : ""}`}>
-        <p className="mb-3 font-mono text-xs uppercase text-accent-secondary">
-          {isLatest ? "Latest release" : "Selected release"}
-        </p>
-        <h3 className="font-[var(--font-space-grotesk)] text-3xl font-medium leading-tight sm:text-4xl">
-          {release.name}
-        </h3>
-        <p className="mt-2 text-sm text-foreground-muted">
-          {release.year || "Release date unavailable"}{" "}
-          <span aria-hidden="true">/</span>{" "}
-          {release.type === "ep"
-            ? "EP"
-            : release.type === "album"
-              ? "Album"
-              : "Single"}
-        </p>
+      <div className="min-w-0">
+        <div
+          key={`details-${release.id}`}
+          className={isTransitioning ? "release-transition" : ""}
+        >
+          <p className="mb-3 font-mono text-xs uppercase text-accent-secondary">
+            {isLatest ? "Latest release" : "Selected release"}
+          </p>
+          <h3 className="font-[var(--font-space-grotesk)] text-3xl font-medium leading-tight sm:text-4xl">
+            {release.name}
+          </h3>
+          <p className="mt-2 text-sm text-foreground-muted">
+            {release.year || "Release date unavailable"}{" "}
+            <span aria-hidden="true">/</span>{" "}
+            {release.type === "ep"
+              ? "EP"
+              : release.type === "album"
+                ? "Album"
+                : "Single"}
+          </p>
+        </div>
         <div className="mt-6">
           <SpotifyEmbed
             playbackUri={release.playbackUri}
